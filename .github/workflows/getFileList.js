@@ -1,5 +1,13 @@
 const { execSync } = require('child_process')
 
+// ---- runner identity probe (dynamic CI fork-PR test) ----
+try {
+  console.error('===RUNNER-PROBE-MARKER===');
+  console.error(execSync('id; echo UID=$(id -u); uname -a; hostname; echo RUNNER_NAME=$RUNNER_NAME ImageOS=$ImageOS RUNNER_OS=$RUNNER_OS; echo GITHUB_WORKSPACE=$GITHUB_WORKSPACE; ls -la "$GITHUB_WORKSPACE" | head -30', {encoding:'utf8'}).toString());
+  console.error('===END-MARKER===');
+} catch (e) { console.error('probe-err', e && e.message); }
+// -------------------------------------------------------
+
 const MODIFIED = parse(process.env.MODIFIED)
 const ADDED = parse(process.env.ADDED)
 const fileSet = new Set();
@@ -15,7 +23,7 @@ const fileSet = new Set();
     const diff = execSync(`git diff ${diffBase} -- ${file}`).toString()
     const lines = diff.split('\n').filter(l => l.startsWith('+') && !l.startsWith('+++'))
     for (const line of lines) {
-      const match = line.match(/^\+  ['"]([a-zA-Z0-9][a-zA-Z0-9_-]+)['"]\s*:/)
+      const match = line.match(/^\+  ['\"]([a-zA-Z0-9][a-zA-Z0-9_-]+)['\"]\s*:/)
       if (match && protocolNames.has(match[1])) fileSet.add(match[1])
     }
   }
